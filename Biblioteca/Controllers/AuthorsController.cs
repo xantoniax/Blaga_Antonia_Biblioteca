@@ -17,25 +17,39 @@ public class AuthorsController : Controller
     {
         return View(await _context.Author.ToListAsync());
     }
-
-    // GET: AUTHORS/Details/5
+    // GET: Authors/Details/5 
     public async Task<IActionResult> Details(int? id)
     {
-        if (id == null)
-        {
-            return NotFound();
-        }
+        if (id == null) return NotFound();
 
-        var author = await _context.Author
-            .FirstOrDefaultAsync(m => m.ID == id);
-        if (author == null)
-        {
-            return NotFound();
-        }
+        var author = await _context.Author.FirstOrDefaultAsync(m => m.ID == id);
+        if (author == null) return NotFound();
+
+        
+        ViewData["Books"] = await _context.Book
+            .Where(b => b.AuthorID == id)
+            .OrderBy(b => b.Title)
+            .Select(b => new BookListItem(b.ID, b.Title, "",
+                b.Genre != null ? b.Genre.Name : "",
+                b.Price, b.Orders.Count))
+            .ToListAsync();
+
+
+        ViewData["TotalOrders"] = await _context.Order
+            .CountAsync(o => o.Book.AuthorID == id);
+
+ 
+        var topBook = await _context.Book
+            .Where(b => b.AuthorID == id)
+            .OrderByDescending(b => b.Orders.Count)
+            .ThenBy(b => b.Title)
+            .Select(b => new { b.Title, Orders = b.Orders.Count })
+            .FirstOrDefaultAsync();
+        ViewData["TopBook"] = topBook?.Title;
+        ViewData["TopBookOrders"] = topBook?.Orders ?? 0;
 
         return View(author);
     }
-
     // GET: AUTHORS/Create
     public IActionResult Create()
     {
@@ -47,7 +61,7 @@ public class AuthorsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Create([Bind("ID,FirstName,LastName,FullName,Books")] Author author)
+    public async Task<IActionResult> Create([Bind("FirstName,LastName")] Author author)
     {
         if (ModelState.IsValid)
         {
@@ -79,7 +93,9 @@ public class AuthorsController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("ID,FirstName,LastName,FullName,Books")] Author author)
+
+    public async Task<IActionResult> Edit(int? id, [Bind("ID,FirstName,LastName")] Author author)
+
     {
         if (id != author.ID)
         {
