@@ -55,13 +55,17 @@ public class BooksController : Controller
         if (id == null) return NotFound();
 
         var book = await _context.Book
+            .Include(b => b.Author)
+            .Include(b => b.Genre)
+            .Include(b => b.Orders).ThenInclude(o => o.Customer)
+            .AsNoTracking()
             .FirstOrDefaultAsync(m => m.ID == id);
         if (book == null) return NotFound();
 
         return View(book);
     }
 
-    // listele pentru dropdown-uri (autor cu nume complet, gen)
+
     private void PopulateDropdowns(int? authorId = null, int? genreId = null)
     {
         ViewData["AuthorID"] = new SelectList(_context.Author.OrderBy(a => a.LastName), "ID", "FullName", authorId);
