@@ -105,55 +105,48 @@ public class BooksController : Controller
         return View(book);
     }
 
-    // GET: BOOKS/Edit/5
+
+    // GET: Books/Edit/5  — construim ViewModel-ul din carte
     public async Task<IActionResult> Edit(int? id)
     {
-        if (id == null)
-        {
-            return NotFound();
-        }
-
+        if (id == null) return NotFound();
         var book = await _context.Book.FindAsync(id);
-        if (book == null)
+        if (book == null) return NotFound();
+
+        var vm = new BookEditViewModel
         {
-            return NotFound();
-        }
-        return View(book);
+            ID = book.ID,
+            Title = book.Title,
+            Year = book.Year,
+            Price = book.Price,
+            Description = book.Description,
+            AuthorID = book.AuthorID,
+            GenreID = book.GenreID
+        };
+        return View(vm);
     }
 
-    // POST: BOOKS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("ID,Title,Year,Price,Description,AuthorID,Author,GenreID,Genre,Orders,Publishers")] Book book)
-    {
-        if (id != book.ID)
-        {
-            return NotFound();
-        }
 
-        if (ModelState.IsValid)
-        {
-            try
-            {
-                _context.Update(book);
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!BookExists(book.ID))
-                {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
-            return RedirectToAction(nameof(Index));
-        }
-        return View(book);
+  
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(int id, BookEditViewModel vm)
+    {
+        if (id != vm.ID) return NotFound();
+        if (!ModelState.IsValid) return View(vm);
+
+        var book = await _context.Book.FindAsync(id);
+        if (book is null) return NotFound();
+
+
+        book.Title = vm.Title;
+        book.Year = vm.Year;
+        book.Price = vm.Price;
+        book.Description = vm.Description;
+        book.AuthorID = vm.AuthorID;
+        book.GenreID = vm.GenreID;
+
+        await _context.SaveChangesAsync();
+        return RedirectToAction(nameof(Index));
     }
 
     // GET: BOOKS/Delete/5
