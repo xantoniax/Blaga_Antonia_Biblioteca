@@ -15,23 +15,32 @@ public class BooksController : Controller
         _logger = logger;
     }
 
-    // GET: Books — proiecție, sortare, căutare și paginare
+    // GET: Books 
     public async Task<IActionResult> Index(string? sortOrder, string? currentFilter,
-                                           string? searchString, int? pageNumber)
+                                           string? searchString, int? pageNumber,
+                                           int? yearFrom, int? yearTo)
     {
         ViewData["CurrentSort"] = sortOrder;
         ViewData["TitleSortParm"] = sortOrder == "title" ? "title_desc" : "title";
         ViewData["PriceSortParm"] = sortOrder == "price" ? "price_desc" : "price";
         ViewData["AuthorSortParm"] = sortOrder == "author" ? "author_desc" : "author";
 
-        if (searchString != null) pageNumber = 1;
+        if (searchString != null) pageNumber = 1;   
         else searchString = currentFilter;
         ViewData["CurrentFilter"] = searchString;
+
+        
+        ViewData["YearFrom"] = yearFrom;
+        ViewData["YearTo"] = yearTo;
 
         var books = _context.Book.AsQueryable();
 
         if (!string.IsNullOrEmpty(searchString))
             books = books.Where(b => b.Title.Contains(searchString));
+        if (yearFrom != null)
+            books = books.Where(b => b.Year >= yearFrom);
+        if (yearTo != null)
+            books = books.Where(b => b.Year <= yearTo);
 
         books = sortOrder switch
         {
@@ -39,9 +48,10 @@ public class BooksController : Controller
             "title_desc" => books.OrderByDescending(b => b.Title),
             "price" => books.OrderBy(b => b.Price),
             "price_desc" => books.OrderByDescending(b => b.Price),
+            
             "author" => books.OrderBy(b => b.Author!.LastName).ThenBy(b => b.Author!.FirstName),
             "author_desc" => books.OrderByDescending(b => b.Author!.LastName).ThenByDescending(b => b.Author!.FirstName),
-            _ => books.OrderByDescending(b => b.Year)   
+            _ => books.OrderByDescending(b => b.Year)  
         };
 
         var rows = books.Select(b => new BookListItem(b.ID, b.Title,
@@ -52,7 +62,6 @@ public class BooksController : Controller
         const int pageSize = 7;  
         return View(await PaginatedList<BookListItem>.CreateAsync(rows, pageNumber ?? 1, pageSize));
     }
-
 
     // GET: Books/Details/5
     public async Task<IActionResult> Details(int? id)
