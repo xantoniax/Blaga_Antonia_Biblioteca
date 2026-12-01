@@ -34,16 +34,18 @@
                 <span asp-validation-for="Description" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="AuthorID" class="control-label"></label>
-                <input asp-for="AuthorID" class="form-control" />
-                <span asp-validation-for="AuthorID" class="text-danger"></span>
+                <label asp-for="AuthorID" class="control-label">Autor</label>
+                <select asp-for="AuthorID" class="form-control" asp-items="ViewBag.AuthorID">
+                    <option value="">-- fără autor --</option>
+                </select>
             </div>
             <div class="form-group">
-                <label asp-for="GenreID" class="control-label"></label>
-                <input asp-for="GenreID" class="form-control" />
-                <span asp-validation-for="GenreID" class="text-danger"></span>
+                <label asp-for="GenreID" class="control-label">Gen</label>
+                <select asp-for="GenreID" class="form-control" asp-items="ViewBag.GenreID">
+                    <option value="">-- fără gen --</option>
+                </select>
             </div>
-            <div class="form-group">
+            <div class="form-group mt-2">
                 <input type="submit" value="Save" class="btn btn-primary" />
             </div>
         </form>
