@@ -3,7 +3,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Biblioteca.Models;
 using System.Diagnostics;
-
+using Microsoft.Extensions.ML;
 public class BooksController : Controller
 {
     private readonly LibraryContext _context;
@@ -93,7 +93,7 @@ public class BooksController : Controller
         return View();
     }
 
-    // POST: Books/Create — [Bind] e potrivit la Create
+    // POST: Books/Create
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Title,Year,Price,Description,AuthorID,GenreID")] Book book)
     {
@@ -107,7 +107,7 @@ public class BooksController : Controller
         return View(book);
     }
 
-    // GET: Books/Edit/5 — construim ViewModel-ul din carte
+    // GET: Books/Edit/5 
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null) return NotFound();
@@ -128,7 +128,7 @@ public class BooksController : Controller
         return View(vm);
     }
 
-    // POST: Books/Edit/5 — APĂRAREA 2: ViewModel
+    // POST: Books/Edit/5 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Edit(int id, BookEditViewModel vm)
     {
@@ -142,7 +142,6 @@ public class BooksController : Controller
         var book = await _context.Book.FindAsync(id);
         if (book is null) return NotFound();
 
-        // copiem explicit doar câmpurile permise
         book.Title = vm.Title;
         book.Year = vm.Year;
         book.Price = vm.Price;
@@ -178,5 +177,17 @@ public class BooksController : Controller
 
         await _context.SaveChangesAsync();
         return RedirectToAction(nameof(Index));
+    }
+    public record SuggestGenreRequest(string Description);
+
+    [HttpPost]
+    public IActionResult SuggestGenre([FromBody] SuggestGenreRequest req,
+        [FromServices] PredictionEnginePool<BookText, GenrePrediction> pool)
+    {
+        if (string.IsNullOrWhiteSpace(req.Description))
+            return BadRequest("Descrierea este goală.");
+
+        var p = pool.Predict("GenreClassifier", new BookText { Description = req.Description });
+        return Json(new { genre = p.Genre, confidence = p.Score.Max() });
     }
 }
