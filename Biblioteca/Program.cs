@@ -29,10 +29,13 @@ builder.Services
               filePath: "MLModels/GenreClassifier.zip",
               watchForChanges: true);
 builder.Services.AddScoped<RecommenderTrainer>();
+builder.Services.AddGrpc();
+builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 app.MapLibraryApi();
+app.MapGrpcService<RecommenderGrpcService>();
 
 if (app.Environment.IsDevelopment())
 {
