@@ -31,11 +31,15 @@ builder.Services
 builder.Services.AddScoped<RecommenderTrainer>();
 builder.Services.AddGrpc();
 builder.Services.AddScoped<RecommendationService>();
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithToolsFromAssembly();
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
 app.MapLibraryApi();
 app.MapGrpcService<RecommenderGrpcService>();
+app.MapMcp("/mcp");
 
 if (app.Environment.IsDevelopment())
 {
