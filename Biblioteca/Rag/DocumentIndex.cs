@@ -1,6 +1,7 @@
 // Rag/DocumentIndex.cs
 // Colecția vectorială a Bibliotecii (în memorie): regulamentul + descrierile cărților.
-// Se construiește o dată, la pornirea aplicației (vezi Program_fragmente.txt).
+// Se construiește o dată, la pornirea aplicației, și se actualizează la Create / Edit / Delete (Î9).
+using Biblioteca.Data;
 using CommunityToolkit.VectorData.InMemory;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.AI;
@@ -46,7 +47,9 @@ public class DocumentIndex
             .Where(b => b.Description != null)
             .Select(b => new
             {
-                b.ID, b.Title, b.Description,
+                b.ID,
+                b.Title,
+                b.Description,
                 Author = b.Author == null ? "" : b.Author.FirstName + " " + b.Author.LastName,
                 Genre = b.Genre == null ? "" : b.Genre.Name
             })
@@ -82,4 +85,42 @@ public class DocumentIndex
                                      Math.Round(r.Score ?? 0, 3)));
         return hits;
     }
+
+
+
+
+    public async Task IndexBookAsync(LibraryContext db, int bookId, CancellationToken ct = default)
+    {
+        var b = await db.Book.AsNoTracking()
+            .Where(x => x.ID == bookId)
+            .Select(x => new
+            {
+                x.ID,
+                x.Title,
+                x.Description,
+                Author = x.Author == null ? "" : x.Author.FirstName + " " + x.Author.LastName,
+                Genre = x.Genre == null ? "" : x.Genre.Name
+            })
+            .FirstOrDefaultAsync(ct);
+
+        if (b is null || string.IsNullOrWhiteSpace(b.Description))
+        {
+            await RemoveBookAsync(bookId, ct);              // fără descriere = fără fragment
+            return;
+        }
+
+        var text = $"{b.Title}, de {b.Author} ({b.Genre}). {b.Description}";
+        await _collection.UpsertAsync(new DocumentChunk
+        {
+            Id = $"carte-{b.ID}",                           // aceeași cheie ca la BuildAsync
+            Source = "carte",
+            Title = $"{b.Title} (ID {b.ID})",
+            Text = text,
+            Embedding = text
+        }, ct);
+    }
+
+    // Scoate cartea din index.
+    public Task RemoveBookAsync(int bookId, CancellationToken ct = default)
+        => _collection.DeleteAsync($"carte-{bookId}", ct);
 }
