@@ -34,6 +34,12 @@ builder.Services.AddScoped<RecommendationService>();
 builder.Services.AddMcpServer()
     .WithHttpTransport()
     .WithToolsFromAssembly();
+
+builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
+    new OllamaApiClient(new Uri("http://localhost:11434"), "embeddinggemma"));
+builder.Services.AddSingleton<DocumentIndex>();
+
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
@@ -134,6 +140,13 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
     db.Database.Migrate();
     LibrarySeed.Seed(db);
+}
+
+using (var scope = app.Services.CreateScope())
+{
+    var db = scope.ServiceProvider.GetRequiredService<LibraryContext>();
+    var index = app.Services.GetRequiredService<DocumentIndex>();
+    await index.BuildAsync(db, Path.Combine(app.Environment.ContentRootPath, "Docs", "regulament.md"));
 }
 
 // Configure the HTTP request pipeline.
