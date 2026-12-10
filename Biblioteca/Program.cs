@@ -77,11 +77,14 @@ app.MapPost("/api/v2/books/{id:int}/pitch", async (int id, LibraryContext db, IC
 app.MapGet("/api/v2/ask", async (string q, IChatClient ai) =>
     (await ai.GetResponseAsync(q)).Text);
 
+const int PragEvaluari = 3;
+
 app.MapGet("/api/v2/readers/{id:int}/recommendations",
     async (int id, int? top, LibraryContext db,
            PredictionEnginePool<BookRating, BookRatingPrediction> pool) =>
     {
         var n = Math.Clamp(top ?? 5, 1, 20);
+
 
         var rated = await db.Rating.Where(r => r.ReaderId == id)
             .Select(r => r.BookID).ToListAsync();
@@ -90,53 +93,43 @@ app.MapGet("/api/v2/readers/{id:int}/recommendations",
             .Where(b => !rated.Contains(b.ID))
             .Select(b => new { b.ID, b.Title }).ToListAsync();
 
-        var recs = candidates
-            .Select(b => new RecommendationDto(b.ID, b.Title,
-                pool.Predict("BookRecommender",
-                    new BookRating { UserId = id, BookId = b.ID }).Score, false))
-            .Where(r => !float.IsNaN(r.Score))
-            .OrderByDescending(r => r.Score)
-            .Take(n).ToList();
 
-        if (recs.Count == 0) 
+        if (rated.Count >= PragEvaluari)
         {
-            const string rule = "R3";
-            const int N = 5;   
+            var recs = candidates
+                .Select(b => new RecommendationDto(b.ID, b.Title,
+                    pool.Predict("BookRecommender",
+                        new BookRating { UserId = id, BookId = b.ID }).Score, false))
+                .Where(r => !float.IsNaN(r.Score))
+                .OrderByDescending(r => r.Score)
+                .Take(n).ToList();
 
-            var stats = await db.Rating
-                .GroupBy(r => new { r.BookID, r.Book.Title })
-                .Select(g => new
-                {
-                    g.Key.BookID,
-                    g.Key.Title,
-                    Count = g.Count(),
-                    Avg = g.Average(r => (double)r.Stars)
-                })
-                .ToListAsync();
-
-            recs = rule switch
-            {
-                "R1" => stats.OrderByDescending(s => s.Count)
-                             .Take(n)
-                             .Select(s => new RecommendationDto(s.BookID, s.Title, s.Count, true))
-                             .ToList(),
-
-                "R2" => stats.OrderByDescending(s => s.Avg)
-                             .Take(n)
-                             .Select(s => new RecommendationDto(s.BookID, s.Title, (float)s.Avg, true))
-                             .ToList(),
-
-                _ => stats.Where(s => s.Count >= N)
-                             .OrderByDescending(s => s.Avg)
-                             .Take(n)
-                             .Select(s => new RecommendationDto(s.BookID, s.Title, (float)s.Avg, true))
-                             .ToList()
-            };
+            if (recs.Count > 0)
+                return TypedResults.Ok(new RecommendationResponse(id, rated.Count, PragEvaluari,
+                    "MatrixFactorization (recomandări personale)", recs));
         }
 
-        return TypedResults.Ok(recs);
+        
+        var counts = await db.Rating
+            .GroupBy(r => r.BookID)
+            .Select(g => new { BookID = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.BookID, x => x.Count);
+
+        var popular = candidates
+            .OrderByDescending(b => counts.GetValueOrDefault(b.ID))
+            .ThenBy(b => b.ID)
+            .Take(n)
+            .Select(b => new RecommendationDto(b.ID, b.Title, counts.GetValueOrDefault(b.ID), true))
+            .ToList();
+
+        var method = rated.Count < PragEvaluari
+            ? $"R1 – cele mai populare (cititorul are {rated.Count} evaluări, sub pragul de {PragEvaluari})"
+            : "R1 – cele mai populare (modelul nu cunoaște încă acest cititor)";
+
+        return TypedResults.Ok(new RecommendationResponse(id, rated.Count, PragEvaluari, method, popular));
     })
 .WithTags("Recomandări");
+
 
 using (var scope = app.Services.CreateScope())
 {

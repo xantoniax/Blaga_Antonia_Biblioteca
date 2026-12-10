@@ -2,6 +2,7 @@
   <Project Path="Biblioteca.Agent/Biblioteca.Agent.csproj" Id="9d8a9af6-f732-4916-a0b6-9867807e18af" />
   <Project Path="Biblioteca.Client/Biblioteca.Client.csproj" Id="1e21dc64-18aa-4662-b31b-4ff0076af1c5" />
   <Project Path="Biblioteca.Embeddings/Biblioteca.Embeddings.csproj" Id="9f7c5158-e2c5-4726-9a4e-bdf5bba5e54a" />
+  <Project Path="Biblioteca.Experiment/Biblioteca.Experiment.csproj" Id="51670ee6-a1bd-4b0d-afb2-02dcbe021c67" />
   <Project Path="Biblioteca.ML.Genre/Biblioteca.ML.Genre.csproj" Id="c818dc4b-4858-482b-920c-a4219680d780" />
   <Project Path="Biblioteca.ML.Training/Biblioteca.ML.Training.csproj" Id="40e9ab03-ff6e-41ca-bf44-6f78d958f86a" />
   <Project Path="Biblioteca/Biblioteca.csproj" />
