@@ -40,6 +40,9 @@ builder.Services.AddSingleton<IEmbeddingGenerator<string, Embedding<float>>>(
 builder.Services.AddSingleton<DocumentIndex>();
 
 
+builder.Services.AddKeyedSingleton<IChatClient>("ollama",
+    new OllamaApiClient(new Uri("http://localhost:11434"), "llama3.2"));
+
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
